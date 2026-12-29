@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">Dapurku</string>
+    <string name="judul_splash">Dapurku</string>
+    <string name="judul_login">Masuk</string>
+    <string name="judul_register">Daftar Akun</string>
+    <string name="judul_beranda">Beranda</string>
+    <string name="judul_bahan">Bahan</string>
+    <string name="judul_belanja">Belanja</string>
+    <string name="judul_riwayat">Riwayat</string>
+    <string name="judul_profil">Profil</string>
+    <string name="judul_kategori">Kategori Bahan</string>
+    <string name="judul_tambah_daftar">Daftar Belanja Baru</string>
+    <string name="judul_detail_daftar">Detail Daftar</string>
+    <string name="judul_otomatis">Daftar Otomatis</string>
+    <string name="judul_item">Item Belanja</string>
+    <string name="judul_detail_riwayat">Detail Riwayat</string>
+    <string name="judul_form_riwayat">Buat Riwayat</string>
+</resources>
