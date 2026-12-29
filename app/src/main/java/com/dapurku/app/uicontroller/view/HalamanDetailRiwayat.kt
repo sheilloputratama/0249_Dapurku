@@ -1,7 +1,9 @@
 package com.dapurku.app.uicontroller.view
 
+import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -42,6 +45,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,13 +60,15 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.dapurku.app.BuildConfig
 import com.dapurku.app.modeldata.RiwayatRequest
+import com.dapurku.app.repositori.BuktiTransaksi
 import com.dapurku.app.uicontroller.viewmodel.RiwayatViewModel
 import com.dapurku.app.uicontroller.viewmodel.provider.PenyediaViewModel
-import java.io.File
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 // Layar 14 SRS: detail riwayat beserta item yang dibeli, bukti transaksi,
-// ubah dan hapus riwayat.
+// ubah dan hapus riwayat. Bukti disimpan di direktori privat aplikasi dan
+// dibagikan lewat FileProvider (SRS 4.2/5.3/6).
 @Composable
 fun HalamanDetailRiwayat(
     riwayatId: Int,
@@ -74,31 +80,35 @@ fun HalamanDetailRiwayat(
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val detail = viewModel.detail
+    val online = rememberOnline()
+    val ruangLingkup = rememberCoroutineScope()
 
-    val pemilihBukti = rememberLauncherForActivityResult(
-        ActivityResultContracts.GetContent()
-    ) { uri: Uri? ->
-        if (uri != null) {
-            val mime = context.contentResolver.getType(uri).orEmpty()
-            val ext = when (mime) {
-                "image/png" -> "png"
-                "image/webp" -> "webp"
-                "application/pdf" -> "pdf"
-                else -> "jpg"
-            }
-            val berkas = File(context.cacheDir, "bukti_${System.currentTimeMillis()}.$ext")
-            try {
-                context.contentResolver.openInputStream(uri)?.use { masukan ->
-                    berkas.outputStream().use { keluaran ->
-                        masukan.copyTo(keluaran)
-                    }
-                }
-                viewModel.uploadBukti(riwayatId, berkas) {}
-            } catch (e: Exception) {
-                // Kegagalan baca berkas dilaporkan lewat pesan error ViewModel
-                // pada pemanggilan berikutnya; abaikan di sini.
+    fun tanganiBukti(uri: Uri?, mimeDefault: String) {
+        if (uri == null) return
+        try {
+            val mime = context.contentResolver.getType(uri) ?: mimeDefault
+            val berkas = BuktiTransaksi.simpanDariUri(context, uri, riwayatId, mime)
+            viewModel.uploadBukti(riwayatId, berkas) {}
+        } catch (e: Exception) {
+            ruangLingkup.launch {
+                snackbarHostState.showSnackbar(
+                    e.message ?: "Berkas bukti transaksi tidak dapat dibaca"
+                )
             }
         }
+    }
+
+    // Android Photo Picker untuk memilih foto bukti transaksi (SRS 4.2).
+    val pemilihBukti = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri: Uri? ->
+        tanganiBukti(uri, "image/jpeg")
+    }
+    // Dokumen PDF tetap didukung lewat pemilih berkas sistem.
+    val pemilihDokumen = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        tanganiBukti(uri, "application/pdf")
     }
 
     LaunchedEffect(Unit) {
@@ -150,8 +160,24 @@ fun HalamanDetailRiwayat(
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            if (!online) {
+                item { BannerLuring() }
+            }
             if (viewModel.loading && detail == null) {
                 item { CircularProgressIndicator(modifier = Modifier.padding(24.dp)) }
+            } else if (detail == null && viewModel.errorMuat != null) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = viewModel.errorMuat!!,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Button(onClick = { viewModel.muatDetail(riwayatId) }) {
+                            Text("Coba Lagi")
+                        }
+                    }
+                }
             }
             detail?.let { d ->
                 item {
@@ -166,7 +192,7 @@ fun HalamanDetailRiwayat(
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
                             )
-                            Text(text = d.tanggalBelanja)
+                            Text(text = formatTanggalIso(d.tanggalBelanja))
                             Text(
                                 text = d.toko ?: "Tanpa nama toko",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -193,41 +219,105 @@ fun HalamanDetailRiwayat(
                 }
                 item {
                     val path = d.buktiPath
+                    val berkasLokal = remember(d.id, path) {
+                        BuktiTransaksi.cariLokal(context, d.id)
+                    }
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (path.isNullOrBlank()) {
+                        if (berkasLokal == null && path.isNullOrBlank()) {
                             Text(
                                 text = "Belum ada bukti transaksi.",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                        } else if (path.lowercase().endsWith(".pdf")) {
-                            Text(text = "Bukti PDF: ${path.substringAfterLast("/")}")
                         } else {
-                            val url = BuildConfig.BASE_URL.removeSuffix("v1/") + path
-                            AsyncImage(
-                                model = ImageRequest.Builder(context)
-                                    .data(url)
-                                    .crossfade(true)
-                                    .build(),
-                                contentDescription = "Bukti transaksi",
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(max = 320.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                            )
+                            val ekstensi = (berkasLokal?.extension
+                                ?: path?.substringAfterLast(".", "").orEmpty()).lowercase()
+                            if (ekstensi == "pdf") {
+                                val namaTampil = berkasLokal?.name
+                                    ?: path?.substringAfterLast("/").orEmpty()
+                                Text(text = "Bukti PDF: $namaTampil")
+                            } else {
+                                val model: Any = berkasLokal
+                                    ?: (BuildConfig.BASE_URL.removeSuffix("v1/") + path.orEmpty())
+                                AsyncImage(
+                                    model = ImageRequest.Builder(context)
+                                        .data(model)
+                                        .crossfade(true)
+                                        .build(),
+                                    contentDescription = "Bukti transaksi",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(max = 320.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                )
+                            }
+                        }
+                        if (berkasLokal != null) {
+                            OutlinedButton(
+                                onClick = {
+                                    try {
+                                        val uri = BuktiTransaksi.uriFileProvider(context, berkasLokal)
+                                        val mime = when (berkasLokal.extension.lowercase()) {
+                                            "pdf" -> "application/pdf"
+                                            "png" -> "image/png"
+                                            "webp" -> "image/webp"
+                                            else -> "image/jpeg"
+                                        }
+                                        val bagikan = Intent(Intent.ACTION_SEND).apply {
+                                            type = mime
+                                            putExtra(Intent.EXTRA_STREAM, uri)
+                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                        }
+                                        context.startActivity(
+                                            Intent.createChooser(bagikan, "Bagikan bukti transaksi")
+                                        )
+                                    } catch (e: Exception) {
+                                        ruangLingkup.launch {
+                                            snackbarHostState.showSnackbar(
+                                                "Gagal membagikan bukti transaksi"
+                                            )
+                                        }
+                                    }
+                                },
+                                enabled = online,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(Icons.Filled.Share, contentDescription = null)
+                                Text("  Bagikan Bukti")
+                            }
                         }
                         OutlinedButton(
-                            onClick = { pemilihBukti.launch("*/*") },
-                            enabled = !viewModel.menyimpan,
+                            onClick = {
+                                pemilihBukti.launch(
+                                    PickVisualMediaRequest(
+                                        ActivityResultContracts.PickVisualMedia.ImageOnly
+                                    )
+                                )
+                            },
+                            enabled = !viewModel.menyimpan && online,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Icon(Icons.Filled.UploadFile, contentDescription = null)
+                            Icon(Icons.Filled.UploadFile, contentDescription = "Pilih bukti transaksi")
                             Text(
-                                if (path.isNullOrBlank()) {
+                                if (berkasLokal == null && path.isNullOrBlank()) {
                                     "  Pilih Bukti Transaksi"
                                 } else {
                                     "  Ganti Bukti Transaksi"
                                 }
+                            )
+                        }
+                        TextButton(
+                            onClick = { pemilihDokumen.launch(arrayOf("application/pdf")) },
+                            enabled = !viewModel.menyimpan && online,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Pilih Bukti PDF")
+                        }
+                        if (!online) {
+                            Text(
+                                text = "Unggah bukti dinonaktifkan karena perangkat sedang luring.",
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall
                             )
                         }
                     }
@@ -302,9 +392,13 @@ fun HalamanDetailRiwayat(
             },
             confirmButton = {
                 TextButton(
+                    enabled = online,
                     onClick = {
                         tampilDialogHapus = false
-                        viewModel.hapus(riwayatId) { onKembali() }
+                        viewModel.hapus(riwayatId) {
+                            BuktiTransaksi.hapusLokal(context, riwayatId)
+                            onKembali()
+                        }
                     }
                 ) {
                     Text("Hapus")
@@ -345,6 +439,7 @@ private fun FormUbahRiwayatDialog(
     var pesanValidasi by remember { mutableStateOf<String?>(null) }
     var totalError by remember { mutableStateOf<String?>(null) }
     var tokoError by remember { mutableStateOf<String?>(null) }
+    val online = rememberOnline()
     val atribut = remember {
         mutableStateListOf<Pair<String, String>>().apply {
             addAll(awal.atributTambahan.kePasangan())
@@ -361,6 +456,13 @@ private fun FormUbahRiwayatDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                if (!online) {
+                    Text(
+                        text = "Perangkat sedang luring. Aksi simpan dinonaktifkan.",
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
                 TanggalField(
                     label = "Tanggal belanja",
                     tanggal = tanggal,
@@ -419,7 +521,7 @@ private fun FormUbahRiwayatDialog(
         },
         confirmButton = {
             TextButton(
-                enabled = !menyimpan,
+                enabled = !menyimpan && online,
                 onClick = {
                     val total = totalText.trim().replace(",", ".").toDoubleOrNull()
                     tokoError = if (adaAngka(toko)) {

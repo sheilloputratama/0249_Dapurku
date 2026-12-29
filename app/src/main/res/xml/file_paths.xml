@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lokasi berkas bukti transaksi yang dibagikan lewat FileProvider (SRS 5.3). -->
+<paths>
+    <files-path name="bukti_transaksi" path="bukti_transaksi/" />
+    <cache-path name="cache_bukti" path="bukti/" />
+</paths>
