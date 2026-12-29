@@ -29,20 +29,28 @@ class KategoriViewModel(private val repositoryKategori: RepositoryKategori) : Vi
     var pesanSukses: String? by mutableStateOf(null)
         private set
 
+    // Pesan kegagalan pemuatan terakhir untuk tombol "Coba lagi" (SRS 4.1).
+    var errorMuat: String? by mutableStateOf(null)
+        private set
+
     private var queryTerakhir: String = ""
 
     fun muat(q: String = "") {
         queryTerakhir = q
         viewModelScope.launch {
             loading = true
+            errorMuat = null
             try {
                 daftar = repositoryKategori.daftarKategori(q)
             } catch (e: ServerException) {
                 pesanError = e.message
+                errorMuat = e.message ?: "Gagal memuat kategori"
             } catch (e: IOException) {
                 pesanError = "Tidak dapat terhubung ke server. Periksa XAMPP dan jaringan emulator."
+                errorMuat = pesanError
             } catch (e: Exception) {
                 pesanError = e.message ?: "Gagal memuat kategori"
+                errorMuat = pesanError
             } finally {
                 loading = false
             }

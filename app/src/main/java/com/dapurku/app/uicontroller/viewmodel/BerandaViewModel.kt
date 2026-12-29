@@ -27,23 +27,43 @@ class BerandaViewModel(private val repositoryDashboard: RepositoryDashboard) : V
     var status: StatusUiBeranda by mutableStateOf(StatusUiBeranda.Loading)
         private set
 
+    // Pesan kegagalan muat terakhir; saat data lama masih ada, data lama
+    // tetap ditampilkan bersama pesan ini (SRS 4.4: data terakhir tetap tampil).
+    var pesanGagalMuat: String? by mutableStateOf(null)
+        private set
+
+    private var dataTerakhir: StatusUiBeranda.Success? = null
+
     fun muat() {
         viewModelScope.launch {
-            status = StatusUiBeranda.Loading
-            status = try {
-                StatusUiBeranda.Success(
+            if (dataTerakhir == null) {
+                status = StatusUiBeranda.Loading
+            }
+            pesanGagalMuat = null
+            try {
+                val baru = StatusUiBeranda.Success(
                     ringkasan = repositoryDashboard.ringkasan(),
                     bahanMenipis = repositoryDashboard.bahanMenipis()
                 )
+                dataTerakhir = baru
+                status = baru
             } catch (e: ServerException) {
-                StatusUiBeranda.Error(e.message ?: "Gagal memuat beranda")
+                tanganiGagal(e.message ?: "Gagal memuat beranda")
             } catch (e: IOException) {
-                StatusUiBeranda.Error(
-                    "Tidak dapat terhubung ke server. Periksa XAMPP dan jaringan emulator."
-                )
+                tanganiGagal("Tidak dapat terhubung ke server. Periksa XAMPP dan jaringan emulator.")
             } catch (e: Exception) {
-                StatusUiBeranda.Error(e.message ?: "Gagal memuat beranda")
+                tanganiGagal(e.message ?: "Gagal memuat beranda")
             }
+        }
+    }
+
+    private fun tanganiGagal(pesan: String) {
+        val lama = dataTerakhir
+        if (lama != null) {
+            status = lama
+            pesanGagalMuat = pesan
+        } else {
+            status = StatusUiBeranda.Error(pesan)
         }
     }
 }

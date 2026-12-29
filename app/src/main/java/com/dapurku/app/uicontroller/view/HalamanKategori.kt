@@ -21,10 +21,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -109,11 +111,13 @@ fun HalamanKategori(
                 .padding(horizontal = 16.dp)
         ) {
             Spacer(modifier = Modifier.height(16.dp))
+            BannerLuring()
+            if (!rememberOnline()) Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
                 label = { Text("Cari kategori") },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "Cari kategori") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -124,11 +128,35 @@ fun HalamanKategori(
                 }
 
                 !viewModel.loading && viewModel.daftar.isEmpty() -> {
-                    Text(
-                        text = "Belum ada kategori. Tekan tombol + untuk membuat kategori pertama.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 24.dp)
-                    )
+                    val pesanGagal = viewModel.errorMuat
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Category,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (pesanGagal != null) {
+                            Text(
+                                text = pesanGagal,
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Button(onClick = { viewModel.muat(query) }) {
+                                Text("Coba Lagi")
+                            }
+                        } else {
+                            Text(
+                                text = "Belum ada kategori. Tekan tombol + untuk membuat kategori pertama.",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                 }
             }
             LazyColumn(
@@ -218,6 +246,7 @@ fun HalamanKategori(
             },
             confirmButton = {
                 TextButton(
+                    enabled = rememberOnline(),
                     onClick = {
                         kategoriDihapus = null
                         viewModel.hapus(kategori.id) {}
@@ -346,7 +375,7 @@ private fun FormKategoriDialog(
         },
         confirmButton = {
             TextButton(
-                enabled = !menyimpan,
+                enabled = !menyimpan && rememberOnline(),
                 onClick = {
                     val urutan = urutanText.toIntOrNull()
                     namaError = when {

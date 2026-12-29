@@ -18,6 +18,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -123,6 +125,8 @@ fun HalamanBelanja(
                 .padding(horizontal = 16.dp)
         ) {
             Spacer(modifier = Modifier.height(16.dp))
+            BannerLuring()
+            if (!rememberOnline()) Spacer(modifier = Modifier.height(8.dp))
             OutlinedButton(
                 onClick = onBuatOtomatis,
                 modifier = Modifier.fillMaxWidth()
@@ -188,11 +192,41 @@ fun HalamanBelanja(
                 }
 
                 !viewModel.loading && viewModel.daftar.isEmpty() -> {
-                    Text(
-                        text = "Belum ada daftar belanja. Buat daftar manual atau otomatis dari bahan yang menipis.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 24.dp)
-                    )
+                    val pesanGagal = viewModel.errorMuat
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.ShoppingCart,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (pesanGagal != null) {
+                            Text(
+                                text = pesanGagal,
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Button(onClick = {
+                                viewModel.muatDaftar(
+                                    query, status,
+                                    dariTanggal?.toString(),
+                                    sampaiTanggal?.toString()
+                                )
+                            }) {
+                                Text("Coba Lagi")
+                            }
+                        } else {
+                            Text(
+                                text = "Belum ada daftar belanja. Buat daftar manual atau otomatis dari bahan yang menipis.",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                 }
 
                 else -> {
@@ -219,7 +253,8 @@ fun HalamanBelanja(
                                             fontWeight = FontWeight.SemiBold
                                         )
                                         Text(
-                                            text = daftar.tanggalRencana ?: "Tanpa tanggal rencana",
+                                            text = daftar.tanggalRencana?.let { formatTanggalIso(it) }
+                                                ?: "Tanpa tanggal rencana",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )

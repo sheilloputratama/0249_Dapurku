@@ -49,6 +49,7 @@ fun HalamanPratinjauOtomatis(
     var tanggal by remember { mutableStateOf<LocalDate?>(LocalDate.now()) }
     var pesanValidasi by remember { mutableStateOf<String?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
+    val online = rememberOnline()
 
     LaunchedEffect(Unit) {
         viewModel.bersihkanPesan()
@@ -75,6 +76,7 @@ fun HalamanPratinjauOtomatis(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Spacer(modifier = Modifier.height(16.dp))
+            BannerLuring()
             Text(
                 text = "Usulan dari bahan berstatus Menipis atau Habis",
                 style = MaterialTheme.typography.bodyMedium,
@@ -118,6 +120,19 @@ fun HalamanPratinjauOtomatis(
             }
             if (viewModel.menyimpan && viewModel.pratinjau == null) {
                 CircularProgressIndicator()
+            }
+            if (!viewModel.menyimpan && viewModel.pratinjau == null && viewModel.errorMuat != null) {
+                Text(
+                    text = viewModel.errorMuat!!,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                OutlinedButton(
+                    onClick = { viewModel.pratinjauOtomatis(nama.trim(), tanggal?.toString()) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Coba Lagi")
+                }
             }
             viewModel.pratinjau?.let { pratinjau ->
                 if (pratinjau.items.isEmpty()) {
@@ -179,7 +194,7 @@ fun HalamanPratinjauOtomatis(
                         }
                     }
                 },
-                enabled = !viewModel.menyimpan &&
+                enabled = !viewModel.menyimpan && online &&
                     !viewModel.pratinjau?.items.isNullOrEmpty(),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -187,6 +202,13 @@ fun HalamanPratinjauOtomatis(
                     CircularProgressIndicator(modifier = Modifier.padding(end = 8.dp))
                 }
                 Text("Simpan Daftar")
+            }
+            if (!online) {
+                Text(
+                    text = "Aksi simpan dinonaktifkan karena perangkat sedang luring.",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
             Spacer(modifier = Modifier.height(24.dp))
         }

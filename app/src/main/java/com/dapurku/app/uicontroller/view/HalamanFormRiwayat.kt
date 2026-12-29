@@ -54,6 +54,7 @@ fun HalamanFormRiwayat(
     var tokoError by remember { mutableStateOf<String?>(null) }
     val atribut = remember { mutableStateListOf<Pair<String, String>>() }
     val snackbarHostState = remember { SnackbarHostState() }
+    val online = rememberOnline()
 
     LaunchedEffect(Unit) {
         viewModel.bersihkanPesan()
@@ -84,6 +85,7 @@ fun HalamanFormRiwayat(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Spacer(modifier = Modifier.height(16.dp))
+            BannerLuring()
             TanggalField(
                 label = "Tanggal belanja",
                 tanggal = tanggal,
@@ -185,7 +187,7 @@ fun HalamanFormRiwayat(
                         ) { baru -> onBerhasil(baru.id) }
                     }
                 },
-                enabled = !viewModel.menyimpan,
+                enabled = !viewModel.menyimpan && online,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 if (viewModel.menyimpan) {
@@ -193,6 +195,13 @@ fun HalamanFormRiwayat(
                     Spacer(modifier = Modifier.padding(horizontal = 4.dp))
                 }
                 Text("Simpan Riwayat")
+            }
+            if (!online) {
+                Text(
+                    text = "Aksi simpan dinonaktifkan karena perangkat sedang luring.",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
             Spacer(modifier = Modifier.height(24.dp))
         }

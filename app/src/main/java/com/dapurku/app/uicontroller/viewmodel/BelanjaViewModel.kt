@@ -54,6 +54,10 @@ class BelanjaViewModel(
     var pesanSukses: String? by mutableStateOf(null)
         private set
 
+    // Pesan kegagalan pemuatan terakhir untuk tombol "Coba lagi" (SRS 4.1).
+    var errorMuat: String? by mutableStateOf(null)
+        private set
+
     private var queryDaftarTerakhir: String = ""
     private var statusDaftarTerakhir: String? = null
     private var dariTerakhir: String? = null
@@ -75,6 +79,7 @@ class BelanjaViewModel(
         sampaiTerakhir = to
         viewModelScope.launch {
             loading = true
+            errorMuat = null
             try {
                 daftar = repositoryBelanja.daftarBelanja(
                     q = q,
@@ -84,10 +89,13 @@ class BelanjaViewModel(
                 )
             } catch (e: ServerException) {
                 pesanError = e.message
+                errorMuat = e.message ?: "Gagal memuat daftar belanja"
             } catch (e: IOException) {
                 pesanError = pesanJaringan()
+                errorMuat = pesanError
             } catch (e: Exception) {
                 pesanError = e.message ?: "Gagal memuat daftar belanja"
+                errorMuat = pesanError
             } finally {
                 loading = false
             }
@@ -98,16 +106,20 @@ class BelanjaViewModel(
         detailIdTerakhir = id
         viewModelScope.launch {
             loading = true
+            errorMuat = null
             try {
                 val d = repositoryBelanja.detailDaftar(id)
                 detail = d
                 itemTerkait = d.items.orEmpty()
             } catch (e: ServerException) {
                 pesanError = e.message
+                errorMuat = e.message ?: "Gagal memuat detail daftar"
             } catch (e: IOException) {
                 pesanError = pesanJaringan()
+                errorMuat = pesanError
             } catch (e: Exception) {
                 pesanError = e.message ?: "Gagal memuat detail daftar"
+                errorMuat = pesanError
             } finally {
                 loading = false
             }
@@ -138,12 +150,18 @@ class BelanjaViewModel(
 
     fun muatItem(id: Int) {
         viewModelScope.launch {
+            errorMuat = null
             try {
                 itemDetail = repositoryBelanja.detailItem(id)
             } catch (e: ServerException) {
                 pesanError = e.message
+                errorMuat = e.message ?: "Gagal memuat item"
+            } catch (e: IOException) {
+                pesanError = pesanJaringan()
+                errorMuat = pesanError
             } catch (e: Exception) {
                 pesanError = e.message ?: "Gagal memuat item"
+                errorMuat = pesanError
             }
         }
     }
@@ -240,6 +258,7 @@ class BelanjaViewModel(
         if (menyimpan) return
         menyimpan = true
         pesanError = null
+        errorMuat = null
         viewModelScope.launch {
             try {
                 pratinjau = repositoryBelanja.pratinjauOtomatis(
@@ -251,10 +270,13 @@ class BelanjaViewModel(
                 )
             } catch (e: ServerException) {
                 pesanError = e.message
+                errorMuat = e.message ?: "Gagal membuat pratinjau otomatis"
             } catch (e: IOException) {
                 pesanError = pesanJaringan()
+                errorMuat = pesanError
             } catch (e: Exception) {
                 pesanError = e.message ?: "Gagal membuat pratinjau otomatis"
+                errorMuat = pesanError
             } finally {
                 menyimpan = false
             }

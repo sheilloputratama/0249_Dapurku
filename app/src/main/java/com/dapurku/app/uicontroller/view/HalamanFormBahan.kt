@@ -34,6 +34,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -83,6 +84,7 @@ fun HalamanFormBahan(
     var sudahDiisiDariDetail by remember { mutableStateOf(false) }
     val atribut = remember { mutableStateListOf<Pair<String, String>>() }
     val snackbarHostState = remember { SnackbarHostState() }
+    val online = rememberOnline()
 
     LaunchedEffect(Unit) {
         viewModel.bersihkanPesan()
@@ -184,8 +186,21 @@ fun HalamanFormBahan(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Spacer(modifier = Modifier.height(16.dp))
+            BannerLuring()
             if (!modeBaru && viewModel.detail == null) {
-                CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                val pesanGagal = viewModel.errorMuat
+                if (pesanGagal != null) {
+                    Text(
+                        text = pesanGagal,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Button(onClick = { viewModel.muatDetail(bahanId) }) {
+                        Text("Coba Lagi")
+                    }
+                } else {
+                    CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                }
             }
             viewModel.detail?.let { detail ->
                 if (detail.id == bahanId) {
@@ -328,7 +343,7 @@ fun HalamanFormBahan(
                         }
                     }
                 },
-                enabled = !viewModel.menyimpan,
+                enabled = !viewModel.menyimpan && online,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 if (viewModel.menyimpan) {
@@ -336,6 +351,13 @@ fun HalamanFormBahan(
                     Spacer(modifier = Modifier.padding(horizontal = 4.dp))
                 }
                 Text(if (modeBaru) "Simpan Bahan" else "Simpan Perubahan")
+            }
+            if (!online) {
+                Text(
+                    text = "Aksi simpan dinonaktifkan karena perangkat sedang luring.",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
 
             if (!modeBaru) {
@@ -365,7 +387,7 @@ fun HalamanFormBahan(
                                 }
                             }
                         },
-                        enabled = !viewModel.menyimpan
+                        enabled = !viewModel.menyimpan && online
                     ) {
                         Text("Kurangi")
                     }
@@ -382,13 +404,14 @@ fun HalamanFormBahan(
                                 }
                             }
                         },
-                        enabled = !viewModel.menyimpan
+                        enabled = !viewModel.menyimpan && online
                     ) {
                         Text("Tambah")
                     }
                 }
                 OutlinedButton(
                     onClick = { tampilDialogHapus = true },
+                    enabled = online,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
@@ -410,6 +433,7 @@ fun HalamanFormBahan(
             },
             confirmButton = {
                 TextButton(
+                    enabled = online,
                     onClick = {
                         tampilDialogHapus = false
                         viewModel.hapus(bahanId) { onKembali() }

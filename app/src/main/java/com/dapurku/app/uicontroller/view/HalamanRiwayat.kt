@@ -10,13 +10,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
@@ -34,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -53,6 +57,7 @@ fun HalamanRiwayat(
     viewModel: RiwayatViewModel = viewModel(factory = PenyediaViewModel.Factory)
 ) {
     var query by remember { mutableStateOf("") }
+    var toko by remember { mutableStateOf("") }
     var totalMinText by remember { mutableStateOf("") }
     var totalMaxText by remember { mutableStateOf("") }
     var dariTanggal by remember { mutableStateOf<LocalDate?>(null) }
@@ -60,17 +65,23 @@ fun HalamanRiwayat(
     val rentangTanggalSalah = dariTanggal != null && sampaiTanggal != null &&
         dariTanggal!!.isAfter(sampaiTanggal)
     val snackbarHostState = remember { SnackbarHostState() }
+    val online = rememberOnline()
 
-    LaunchedEffect(query, totalMinText, totalMaxText, dariTanggal, sampaiTanggal) {
-        if (rentangTanggalSalah) return@LaunchedEffect
-        delay(300)
+    fun muatSekarang() {
         viewModel.muat(
             q = query,
             totalMin = totalMinText.trim().replace(",", ".").toDoubleOrNull(),
             totalMax = totalMaxText.trim().replace(",", ".").toDoubleOrNull(),
             from = dariTanggal?.toString(),
-            to = sampaiTanggal?.toString()
+            to = sampaiTanggal?.toString(),
+            toko = toko
         )
+    }
+
+    LaunchedEffect(query, toko, totalMinText, totalMaxText, dariTanggal, sampaiTanggal) {
+        if (rentangTanggalSalah) return@LaunchedEffect
+        delay(300)
+        muatSekarang()
     }
     LaunchedEffect(viewModel.pesanSukses) {
         val pesan = viewModel.pesanSukses
@@ -92,17 +103,7 @@ fun HalamanRiwayat(
             DapurkuTopBar(
                 judul = "Riwayat",
                 actions = {
-                    IconButton(
-                        onClick = {
-                            viewModel.muat(
-                                q = query,
-                                totalMin = totalMinText.trim().replace(",", ".").toDoubleOrNull(),
-                                totalMax = totalMaxText.trim().replace(",", ".").toDoubleOrNull(),
-                                from = dariTanggal?.toString(),
-                                to = sampaiTanggal?.toString()
-                            )
-                        }
-                    ) {
+                    IconButton(onClick = { muatSekarang() }) {
                         Icon(Icons.Filled.Refresh, contentDescription = "Muat ulang")
                     }
                 }
@@ -124,6 +125,7 @@ fun HalamanRiwayat(
             contentPadding = PaddingValues(bottom = 88.dp)
         ) {
             item { Spacer(modifier = Modifier.height(4.dp)) }
+            item { BannerLuring() }
             viewModel.ringkasan?.let { ringkasan ->
                 item {
                     Card(modifier = Modifier.fillMaxWidth()) {
@@ -161,8 +163,18 @@ fun HalamanRiwayat(
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    label = { Text("Cari toko atau catatan") },
-                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                    label = { Text("Cari catatan riwayat") },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "Cari riwayat") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            item {
+                OutlinedTextField(
+                    value = toko,
+                    onValueChange = { toko = it },
+                    label = { Text("Filter toko") },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "Filter toko") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -223,11 +235,37 @@ fun HalamanRiwayat(
 
                 !viewModel.loading && viewModel.daftar.isEmpty() -> {
                     item {
-                        Text(
-                            text = "Belum ada riwayat belanja. Selesaikan daftar belanja lalu buat riwayatnya, atau catat secara manual lewat tombol +.",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 16.dp)
-                        )
+                        val pesanGagal = viewModel.errorMuat
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.History,
+                                contentDescription = null,
+                                modifier = Modifier.size(56.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            if (pesanGagal != null) {
+                                Text(
+                                    text = pesanGagal,
+                                    color = MaterialTheme.colorScheme.error,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                                Button(onClick = { muatSekarang() }) {
+                                    Text("Coba Lagi")
+                                }
+                            } else {
+                                Text(
+                                    text = "Belum ada riwayat belanja. Selesaikan daftar belanja lalu buat riwayatnya, atau catat secara manual lewat tombol +.",
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 16.dp)
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -244,7 +282,7 @@ fun HalamanRiwayat(
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = riwayat.tanggalBelanja,
+                            text = formatTanggalIso(riwayat.tanggalBelanja),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

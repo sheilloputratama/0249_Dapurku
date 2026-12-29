@@ -40,6 +40,10 @@ class BahanViewModel(
     var pesanSukses: String? by mutableStateOf(null)
         private set
 
+    // Pesan kegagalan pemuatan terakhir untuk menampilkan tombol "Coba lagi" (SRS 4.1).
+    var errorMuat: String? by mutableStateOf(null)
+        private set
+
     private var queryTerakhir: String = ""
     private var statusTerakhir: String? = null
     private var kategoriTerakhir: Int? = null
@@ -60,6 +64,7 @@ class BahanViewModel(
         orderTerakhir = order
         viewModelScope.launch {
             loading = true
+            errorMuat = null
             try {
                 daftar = repositoryBahan.daftarBahan(
                     q = q,
@@ -70,10 +75,13 @@ class BahanViewModel(
                 )
             } catch (e: ServerException) {
                 pesanError = e.message
+                errorMuat = e.message ?: "Gagal memuat bahan"
             } catch (e: IOException) {
                 pesanError = "Tidak dapat terhubung ke server. Periksa XAMPP dan jaringan emulator."
+                errorMuat = pesanError
             } catch (e: Exception) {
                 pesanError = e.message ?: "Gagal memuat bahan"
+                errorMuat = pesanError
             } finally {
                 loading = false
             }
@@ -92,12 +100,18 @@ class BahanViewModel(
 
     fun muatDetail(id: Int) {
         viewModelScope.launch {
+            errorMuat = null
             try {
                 detail = repositoryBahan.detailBahan(id)
             } catch (e: ServerException) {
                 pesanError = e.message
+                errorMuat = e.message ?: "Gagal memuat detail bahan"
+            } catch (e: IOException) {
+                pesanError = "Tidak dapat terhubung ke server. Periksa XAMPP dan jaringan emulator."
+                errorMuat = pesanError
             } catch (e: Exception) {
                 pesanError = e.message ?: "Gagal memuat detail bahan"
+                errorMuat = pesanError
             }
         }
     }

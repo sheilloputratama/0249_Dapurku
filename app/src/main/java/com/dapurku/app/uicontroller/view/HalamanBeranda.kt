@@ -64,6 +64,17 @@ fun HalamanBeranda(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Spacer(modifier = Modifier.height(16.dp))
+            BannerLuring()
+            berandaViewModel.pesanGagalMuat?.let { pesan ->
+                Text(
+                    text = pesan,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                TextButton(onClick = { berandaViewModel.muat() }) {
+                    Text("Coba Lagi")
+                }
+            }
             if (user != null) {
                 Text(
                     text = "Halo, ${user.nama}!",

@@ -70,6 +70,7 @@ fun HalamanFormItem(
     var sudahDiisi by remember { mutableStateOf(false) }
     val atribut = remember { mutableStateListOf<Pair<String, String>>() }
     val snackbarHostState = remember { SnackbarHostState() }
+    val online = rememberOnline()
 
     LaunchedEffect(Unit) {
         viewModel.bersihkanPesan()
@@ -125,8 +126,21 @@ fun HalamanFormItem(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Spacer(modifier = Modifier.height(16.dp))
+            BannerLuring()
             if (!modeBaru && viewModel.itemDetail == null) {
-                CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                val pesanGagal = viewModel.errorMuat
+                if (pesanGagal != null) {
+                    Text(
+                        text = pesanGagal,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Button(onClick = { viewModel.muatItem(itemId) }) {
+                        Text("Coba Lagi")
+                    }
+                } else {
+                    CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                }
             }
             Text(text = "Sumber item", style = MaterialTheme.typography.labelLarge)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -318,7 +332,7 @@ fun HalamanFormItem(
                         }
                     }
                 },
-                enabled = !viewModel.menyimpan,
+                enabled = !viewModel.menyimpan && online,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 if (viewModel.menyimpan) {
@@ -326,6 +340,13 @@ fun HalamanFormItem(
                     Spacer(modifier = Modifier.padding(horizontal = 4.dp))
                 }
                 Text(if (modeBaru) "Simpan Item" else "Simpan Perubahan")
+            }
+            if (!online) {
+                Text(
+                    text = "Aksi simpan dinonaktifkan karena perangkat sedang luring.",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
             Spacer(modifier = Modifier.height(24.dp))
         }

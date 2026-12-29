@@ -51,6 +51,7 @@ fun HalamanFormDaftar(
     var sudahDiisi by remember { mutableStateOf(false) }
     val atribut = remember { mutableStateListOf<Pair<String, String>>() }
     val snackbarHostState = remember { SnackbarHostState() }
+    val online = rememberOnline()
 
     LaunchedEffect(Unit) {
         viewModel.bersihkanPesan()
@@ -95,8 +96,21 @@ fun HalamanFormDaftar(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Spacer(modifier = Modifier.height(16.dp))
+            BannerLuring()
             if (!modeBaru && viewModel.detail == null) {
-                CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                val pesanGagal = viewModel.errorMuat
+                if (pesanGagal != null) {
+                    Text(
+                        text = pesanGagal,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Button(onClick = { viewModel.muatDetail(daftarId) }) {
+                        Text("Coba Lagi")
+                    }
+                } else {
+                    CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                }
             }
             OutlinedTextField(
                 value = nama,
@@ -175,7 +189,7 @@ fun HalamanFormDaftar(
                         }
                     }
                 },
-                enabled = !viewModel.menyimpan,
+                enabled = !viewModel.menyimpan && online,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 if (viewModel.menyimpan) {
@@ -183,6 +197,13 @@ fun HalamanFormDaftar(
                     Spacer(modifier = Modifier.padding(horizontal = 4.dp))
                 }
                 Text(if (modeBaru) "Simpan Daftar" else "Simpan Perubahan")
+            }
+            if (!online) {
+                Text(
+                    text = "Aksi simpan dinonaktifkan karena perangkat sedang luring.",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
             Spacer(modifier = Modifier.height(24.dp))
         }

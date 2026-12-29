@@ -16,7 +16,8 @@ interface RepositoryRiwayat {
         totalMin: Double? = null,
         totalMax: Double? = null,
         from: String? = null,
-        to: String? = null
+        to: String? = null,
+        toko: String? = null
     ): List<RiwayatDto>
 
     suspend fun ringkasan(): RiwayatRingkasanDto
@@ -36,11 +37,13 @@ class JaringanRepositoryRiwayat(
         totalMin: Double?,
         totalMax: Double?,
         from: String?,
-        to: String?
+        to: String?,
+        toko: String?
     ): List<RiwayatDto> {
         return ServerResponse.tangani(
             serviceApi.riwayatBelanja(
                 q = q?.ifBlank { null },
+                toko = toko?.ifBlank { null },
                 totalMin = totalMin,
                 totalMax = totalMax,
                 from = from,

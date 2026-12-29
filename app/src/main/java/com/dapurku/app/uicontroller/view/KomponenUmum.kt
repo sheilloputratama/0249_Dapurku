@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -32,6 +33,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +46,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.dapurku.app.repositori.PemantauKoneksi
 import com.dapurku.app.ui.theme.HijauKontainer
 import com.dapurku.app.ui.theme.HijauTua
 import com.dapurku.app.ui.theme.MerahKontainer
@@ -156,6 +159,49 @@ fun formatAngka(nilai: Double): String {
 fun formatRupiah(nilai: Double): String {
     val format = NumberFormat.getIntegerInstance(Locale.forLanguageTag("id-ID"))
     return "Rp" + format.format(nilai.toLong())
+}
+
+// Tanggal dari API berformat ISO (YYYY-MM-DD), ditampilkan ke pengguna
+// sebagai DD/MM/YYYY sesuai SRS bagian 6 (lokalisasi).
+fun formatTanggalIso(iso: String?): String {
+    if (iso.isNullOrBlank()) return "-"
+    return try {
+        LocalDate.parse(iso).format(
+            DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.forLanguageTag("id-ID"))
+        )
+    } catch (e: Exception) {
+        iso
+    }
+}
+
+// Status koneksi perangkat untuk perilaku luring (SRS 4.4).
+@Composable
+fun rememberOnline(): Boolean {
+    val online by PemantauKoneksi.online.collectAsState()
+    return online
+}
+
+// Banner peringatan saat perangkat luring: data terakhir tetap tampil,
+// aksi simpan dinonaktifkan dengan pesan yang jelas.
+@Composable
+fun BannerLuring(modifier: Modifier = Modifier) {
+    if (rememberOnline()) return
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(
+                MaterialTheme.colorScheme.errorContainer,
+                RoundedCornerShape(8.dp)
+            )
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+    ) {
+        Text(
+            text = "Anda sedang luring. Menampilkan data terakhir yang berhasil dimuat; " +
+                "aksi simpan dinonaktifkan sampai koneksi kembali.",
+            color = MaterialTheme.colorScheme.onErrorContainer,
+            style = MaterialTheme.typography.bodySmall
+        )
+    }
 }
 
 // Editor pasangan kunci-nilai atribut dinamis (maks 10, sesuai keputusan ISS-02).

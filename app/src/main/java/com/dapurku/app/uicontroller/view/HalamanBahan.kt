@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -127,11 +128,13 @@ fun HalamanBahan(
                 .padding(horizontal = 16.dp)
         ) {
             Spacer(modifier = Modifier.height(16.dp))
+            BannerLuring()
+            if (!rememberOnline()) Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
                 label = { Text("Cari bahan") },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "Cari bahan") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -208,6 +211,7 @@ fun HalamanBahan(
                 }
 
                 !viewModel.loading && viewModel.daftar.isEmpty() -> {
+                    val pesanGagal = viewModel.errorMuat
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -215,13 +219,37 @@ fun HalamanBahan(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Text(
-                            text = "Belum ada bahan, tambahkan bahan pertama Anda",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        TextButton(onClick = onTambahBahan) {
-                            Text("Tambah Bahan")
+                        if (pesanGagal != null) {
+                            Text(
+                                text = pesanGagal,
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Button(onClick = {
+                                viewModel.muat(
+                                    q = query,
+                                    status = status,
+                                    kategoriId = kategoriId,
+                                    sort = urut,
+                                    order = if (urutanDesc) "desc" else "asc"
+                                )
+                            }) {
+                                Text("Coba Lagi")
+                            }
+                        } else {
+                            Icon(
+                                imageVector = Icons.Filled.Category,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = "Belum ada bahan, tambahkan bahan pertama Anda",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            TextButton(onClick = onTambahBahan) {
+                                Text("Tambah Bahan")
+                            }
                         }
                     }
                 }

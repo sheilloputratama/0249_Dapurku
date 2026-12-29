@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -70,6 +71,7 @@ fun HalamanDetailDaftar(
     val snackbarHostState = remember { SnackbarHostState() }
     val detail = viewModel.detail
     val sudahSelesai = detail?.status == "selesai"
+    val online = rememberOnline()
 
     LaunchedEffect(Unit) {
         viewModel.bersihkanPesan()
@@ -137,9 +139,25 @@ fun HalamanDetailDaftar(
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            if (!online) {
+                item { BannerLuring() }
+            }
             if (viewModel.loading && detail == null) {
                 item {
                     CircularProgressIndicator(modifier = Modifier.padding(24.dp))
+                }
+            } else if (detail == null && viewModel.errorMuat != null) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = viewModel.errorMuat!!,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Button(onClick = { viewModel.muatDetail(daftarId) }) {
+                            Text("Coba Lagi")
+                        }
+                    }
                 }
             }
             detail?.let { d ->
@@ -155,7 +173,7 @@ fun HalamanDetailDaftar(
                             ) {
                                 StatusDaftarBadge(status = d.status)
                                 Text(
-                                    text = "${if (d.sumber == "otomatis") "Otomatis" else "Manual"} • ${d.tanggalRencana ?: "Tanpa tanggal"}",
+                                    text = "${if (d.sumber == "otomatis") "Otomatis" else "Manual"} • ${d.tanggalRencana?.let { formatTanggalIso(it) } ?: "Tanpa tanggal"}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -195,14 +213,14 @@ fun HalamanDetailDaftar(
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Button(
                                     onClick = { statusTarget = "aktif" },
-                                    enabled = !viewModel.menyimpan,
+                                    enabled = !viewModel.menyimpan && online,
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Text("Aktifkan")
                                 }
                                 OutlinedButton(
                                     onClick = { tampilHapusDaftar = true },
-                                    enabled = !viewModel.menyimpan,
+                                    enabled = !viewModel.menyimpan && online,
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Text("Hapus")
@@ -211,12 +229,23 @@ fun HalamanDetailDaftar(
                         }
 
                         "aktif" -> {
-                            Button(
-                                onClick = { statusTarget = "selesai" },
-                                enabled = !viewModel.menyimpan,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text("Tandai Selesai")
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(
+                                    onClick = { statusTarget = "selesai" },
+                                    enabled = !viewModel.menyimpan && online,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text("Tandai Selesai")
+                                }
+                                // BR-12: daftar Aktif dapat dikembalikan ke Draft
+                                // agar dapat dihapus atau diubah.
+                                OutlinedButton(
+                                    onClick = { statusTarget = "draft" },
+                                    enabled = !viewModel.menyimpan && online,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text("Kembalikan ke Draft")
+                                }
                             }
                         }
 
@@ -240,6 +269,7 @@ fun HalamanDetailDaftar(
                         value = queryItem,
                         onValueChange = { queryItem = it },
                         label = { Text("Cari item di daftar ini") },
+                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "Cari item") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -263,7 +293,7 @@ fun HalamanDetailDaftar(
                         Checkbox(
                             checked = item.isChecked,
                             onCheckedChange = { berubah -> tanganiCentang(item, berubah) },
-                            enabled = !sudahSelesai && !viewModel.menyimpan
+                            enabled = !sudahSelesai && !viewModel.menyimpan && online
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -299,7 +329,10 @@ fun HalamanDetailDaftar(
                             IconButton(onClick = { onUbahItem(item.id) }) {
                                 Icon(Icons.Filled.Edit, contentDescription = "Ubah item")
                             }
-                            IconButton(onClick = { itemDihapus = item }) {
+                            IconButton(
+                                onClick = { itemDihapus = item },
+                                enabled = online && !viewModel.menyimpan
+                            ) {
                                 Icon(
                                     Icons.Filled.Delete,
                                     contentDescription = "Hapus item",
@@ -327,6 +360,7 @@ fun HalamanDetailDaftar(
             },
             confirmButton = {
                 TextButton(
+                    enabled = online,
                     onClick = {
                         itemSaran = null
                         viewModel.centangItem(item.id, checked = true, terapkanStok = true) {}
@@ -347,19 +381,26 @@ fun HalamanDetailDaftar(
         AlertDialog(
             onDismissRequest = { statusTarget = null },
             title = {
-                Text(if (target == "aktif") "Aktifkan Daftar?" else "Tandai Selesai?")
+                Text(
+                    when (target) {
+                        "aktif" -> "Aktifkan Daftar?"
+                        "draft" -> "Kembalikan ke Draft?"
+                        else -> "Tandai Selesai?"
+                    }
+                )
             },
             text = {
                 Text(
-                    if (target == "aktif") {
-                        "Daftar mulai dipakai untuk berbelanja."
-                    } else {
-                        "Daftar ditandai selesai. Anda dapat membuat catatan riwayat belanja darinya."
+                    when (target) {
+                        "aktif" -> "Daftar mulai dipakai untuk berbelanja."
+                        "draft" -> "Daftar dikembalikan ke Draft sehingga dapat diubah atau dihapus."
+                        else -> "Daftar ditandai selesai. Anda dapat membuat catatan riwayat belanja darinya."
                     }
                 )
             },
             confirmButton = {
                 TextButton(
+                    enabled = online,
                     onClick = {
                         statusTarget = null
                         viewModel.ubahStatus(daftarId, target) {}
@@ -385,6 +426,7 @@ fun HalamanDetailDaftar(
             },
             confirmButton = {
                 TextButton(
+                    enabled = online,
                     onClick = {
                         tampilHapusDaftar = false
                         viewModel.hapusDaftar(daftarId) { onKembali() }
@@ -408,6 +450,7 @@ fun HalamanDetailDaftar(
             text = { Text("Hapus item “${item.namaItem}” dari daftar ini?") },
             confirmButton = {
                 TextButton(
+                    enabled = online,
                     onClick = {
                         itemDihapus = null
                         viewModel.hapusItem(item.id) {}
