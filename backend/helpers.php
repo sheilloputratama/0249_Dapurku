@@ -7,6 +7,26 @@
 ini_set('display_errors', '0');
 error_reporting(E_ALL);
 
+// Jaring pengaman terakhir: exception/fatal apa pun dibalas dengan
+// amplop JSON 500 yang sama, tidak pernah HTML error ke aplikasi.
+set_exception_handler(function ($e) {
+    if (!headers_sent()) {
+        http_response_code(500);
+        header('Content-Type: application/json');
+    }
+    echo json_encode(array('success' => false, 'message' => 'Terjadi kesalahan di server'));
+});
+register_shutdown_function(function () {
+    $err = error_get_last();
+    if ($err !== null && in_array($err['type'], array(E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR), true)) {
+        if (!headers_sent()) {
+            http_response_code(500);
+            header('Content-Type: application/json');
+            echo json_encode(array('success' => false, 'message' => 'Terjadi kesalahan di server'));
+        }
+    }
+});
+
 function dapurku_cors() {
     header('Access-Control-Allow-Origin: *');
     header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
