@@ -10,7 +10,9 @@ interface RepositoryBahan {
     suspend fun daftarBahan(
         q: String? = null,
         kategoriId: Int? = null,
-        status: String? = null
+        status: String? = null,
+        sort: String? = null,
+        order: String? = null
     ): List<BahanDto>
 
     suspend fun detailBahan(id: Int): BahanDto
@@ -27,13 +29,17 @@ class JaringanRepositoryBahan(
     override suspend fun daftarBahan(
         q: String?,
         kategoriId: Int?,
-        status: String?
+        status: String?,
+        sort: String?,
+        order: String?
     ): List<BahanDto> {
         return ServerResponse.tangani(
             serviceApi.bahan(
                 q = q?.ifBlank { null },
                 kategoriId = kategoriId,
-                status = status
+                status = status,
+                sort = sort,
+                order = order
             )
         )
     }

@@ -21,7 +21,12 @@ data class HasilSimpanOtomatis(
 )
 
 interface RepositoryBelanja {
-    suspend fun daftarBelanja(q: String? = null, status: String? = null): List<DaftarDto>
+    suspend fun daftarBelanja(
+        q: String? = null,
+        status: String? = null,
+        from: String? = null,
+        to: String? = null
+    ): List<DaftarDto>
     suspend fun detailDaftar(id: Int): DaftarDto
     suspend fun tambahDaftar(request: DaftarRequest): DaftarDto
     suspend fun ubahDaftar(id: Int, request: DaftarRequest): DaftarDto
@@ -46,9 +51,19 @@ class JaringanRepositoryBelanja(
         isLenient = true
     }
 
-    override suspend fun daftarBelanja(q: String?, status: String?): List<DaftarDto> {
+    override suspend fun daftarBelanja(
+        q: String?,
+        status: String?,
+        from: String?,
+        to: String?
+    ): List<DaftarDto> {
         return ServerResponse.tangani(
-            serviceApi.daftarBelanja(q = q?.ifBlank { null }, status = status)
+            serviceApi.daftarBelanja(
+                q = q?.ifBlank { null },
+                status = status,
+                from = from,
+                to = to
+            )
         )
     }
 

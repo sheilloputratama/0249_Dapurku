@@ -14,7 +14,9 @@ interface RepositoryRiwayat {
     suspend fun daftarRiwayat(
         q: String? = null,
         totalMin: Double? = null,
-        totalMax: Double? = null
+        totalMax: Double? = null,
+        from: String? = null,
+        to: String? = null
     ): List<RiwayatDto>
 
     suspend fun ringkasan(): RiwayatRingkasanDto
@@ -32,13 +34,17 @@ class JaringanRepositoryRiwayat(
     override suspend fun daftarRiwayat(
         q: String?,
         totalMin: Double?,
-        totalMax: Double?
+        totalMax: Double?,
+        from: String?,
+        to: String?
     ): List<RiwayatDto> {
         return ServerResponse.tangani(
             serviceApi.riwayatBelanja(
                 q = q?.ifBlank { null },
                 totalMin = totalMin,
-                totalMax = totalMax
+                totalMax = totalMax,
+                from = from,
+                to = to
             )
         )
     }
