@@ -139,7 +139,7 @@ fun HalamanBelanja(
                 value = query,
                 onValueChange = { query = it },
                 label = { Text("Cari daftar belanja") },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "Cari daftar belanja") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )

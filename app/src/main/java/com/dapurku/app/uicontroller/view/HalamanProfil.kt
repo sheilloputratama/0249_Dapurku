@@ -59,6 +59,7 @@ fun HalamanProfil(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Spacer(modifier = Modifier.height(16.dp))
+            BannerLuring()
             if (user == null) {
                 CircularProgressIndicator(modifier = Modifier.size(36.dp))
                 Text("Memuat profil...")
