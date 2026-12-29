@@ -60,14 +60,22 @@ fun HalamanBahan(
     var query by remember { mutableStateOf("") }
     var status by remember { mutableStateOf<String?>(null) }
     var kategoriId by remember { mutableStateOf<Int?>(null) }
+    var urut by remember { mutableStateOf("nama") }
+    var urutanDesc by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(Unit) {
         viewModel.muatKategori()
     }
-    LaunchedEffect(query, status, kategoriId) {
+    LaunchedEffect(query, status, kategoriId, urut, urutanDesc) {
         delay(300)
-        viewModel.muat(q = query, status = status, kategoriId = kategoriId)
+        viewModel.muat(
+            q = query,
+            status = status,
+            kategoriId = kategoriId,
+            sort = urut,
+            order = if (urutanDesc) "desc" else "asc"
+        )
     }
     LaunchedEffect(viewModel.pesanSukses) {
         val pesan = viewModel.pesanSukses
@@ -93,7 +101,12 @@ fun HalamanBahan(
                         Icon(Icons.Filled.Category, contentDescription = "Kategori Bahan")
                     }
                     IconButton(
-                        onClick = { viewModel.muat(query, status, kategoriId) }
+                        onClick = {
+                            viewModel.muat(
+                                query, status, kategoriId, urut,
+                                if (urutanDesc) "desc" else "asc"
+                            )
+                        }
                     ) {
                         Icon(Icons.Filled.Refresh, contentDescription = "Muat ulang")
                     }
@@ -156,6 +169,35 @@ fun HalamanBahan(
                         selected = kategoriId == kategori.id,
                         onClick = { kategoriId = kategori.id },
                         label = { Text(kategori.nama) }
+                    )
+                }
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(vertical = 4.dp)
+            ) {
+                Text(
+                    text = "Urutkan:",
+                    style = MaterialTheme.typography.labelLarge
+                )
+                FilterChip(
+                    selected = urut == "nama",
+                    onClick = { urut = "nama" },
+                    label = { Text("Nama") }
+                )
+                FilterChip(
+                    selected = urut == "jumlah",
+                    onClick = { urut = "jumlah" },
+                    label = { Text("Jumlah") }
+                )
+                TextButton(onClick = { urutanDesc = !urutanDesc }) {
+                    Text(
+                        if (urut == "nama") {
+                            if (urutanDesc) "Z-A" else "A-Z"
+                        } else {
+                            if (urutanDesc) "Terbesar" else "Terkecil"
+                        }
                     )
                 }
             }

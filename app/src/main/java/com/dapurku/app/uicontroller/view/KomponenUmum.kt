@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Visibility
@@ -269,6 +270,7 @@ fun TanggalField(
     tanggal: LocalDate?,
     onPilih: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
+    onKosongkan: (() -> Unit)? = null,
     minDate: LocalDate? = null,
     maxDate: LocalDate? = null,
     supportingText: String? = null,
@@ -293,8 +295,15 @@ fun TanggalField(
                 }
             },
             trailingIcon = {
-                IconButton(onClick = { tampilPemilih = true }) {
-                    Icon(Icons.Filled.DateRange, contentDescription = "Pilih tanggal")
+                Row {
+                    if (onKosongkan != null && tanggal != null) {
+                        IconButton(onClick = onKosongkan) {
+                            Icon(Icons.Filled.Close, contentDescription = "Hapus tanggal")
+                        }
+                    }
+                    IconButton(onClick = { tampilPemilih = true }) {
+                        Icon(Icons.Filled.DateRange, contentDescription = "Pilih tanggal")
+                    }
                 }
             },
             modifier = Modifier.fillMaxWidth()

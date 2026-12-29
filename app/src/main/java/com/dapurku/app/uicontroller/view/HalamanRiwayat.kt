@@ -42,6 +42,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dapurku.app.uicontroller.viewmodel.RiwayatViewModel
 import com.dapurku.app.uicontroller.viewmodel.provider.PenyediaViewModel
 import kotlinx.coroutines.delay
+import java.time.LocalDate
 
 // Layar 13 SRS: daftar riwayat belanja, ringkasan pengeluaran bulanan,
 // pencarian, dan filter rentang nominal.
@@ -54,14 +55,21 @@ fun HalamanRiwayat(
     var query by remember { mutableStateOf("") }
     var totalMinText by remember { mutableStateOf("") }
     var totalMaxText by remember { mutableStateOf("") }
+    var dariTanggal by remember { mutableStateOf<LocalDate?>(null) }
+    var sampaiTanggal by remember { mutableStateOf<LocalDate?>(null) }
+    val rentangTanggalSalah = dariTanggal != null && sampaiTanggal != null &&
+        dariTanggal!!.isAfter(sampaiTanggal)
     val snackbarHostState = remember { SnackbarHostState() }
 
-    LaunchedEffect(query, totalMinText, totalMaxText) {
+    LaunchedEffect(query, totalMinText, totalMaxText, dariTanggal, sampaiTanggal) {
+        if (rentangTanggalSalah) return@LaunchedEffect
         delay(300)
         viewModel.muat(
             q = query,
             totalMin = totalMinText.trim().replace(",", ".").toDoubleOrNull(),
-            totalMax = totalMaxText.trim().replace(",", ".").toDoubleOrNull()
+            totalMax = totalMaxText.trim().replace(",", ".").toDoubleOrNull(),
+            from = dariTanggal?.toString(),
+            to = sampaiTanggal?.toString()
         )
     }
     LaunchedEffect(viewModel.pesanSukses) {
@@ -89,7 +97,9 @@ fun HalamanRiwayat(
                             viewModel.muat(
                                 q = query,
                                 totalMin = totalMinText.trim().replace(",", ".").toDoubleOrNull(),
-                                totalMax = totalMaxText.trim().replace(",", ".").toDoubleOrNull()
+                                totalMax = totalMaxText.trim().replace(",", ".").toDoubleOrNull(),
+                                from = dariTanggal?.toString(),
+                                to = sampaiTanggal?.toString()
                             )
                         }
                     ) {
@@ -174,6 +184,35 @@ fun HalamanRiwayat(
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    TanggalField(
+                        label = "Dari tanggal",
+                        tanggal = dariTanggal,
+                        onPilih = { dariTanggal = it },
+                        onKosongkan = { dariTanggal = null },
+                        maxDate = LocalDate.now(),
+                        modifier = Modifier.weight(1f)
+                    )
+                    TanggalField(
+                        label = "Sampai tanggal",
+                        tanggal = sampaiTanggal,
+                        onPilih = { sampaiTanggal = it },
+                        onKosongkan = { sampaiTanggal = null },
+                        maxDate = LocalDate.now(),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+            if (rentangTanggalSalah) {
+                item {
+                    Text(
+                        text = "Tanggal Dari tidak boleh setelah tanggal Sampai",
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium
                     )
                 }
             }

@@ -45,6 +45,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dapurku.app.uicontroller.viewmodel.BelanjaViewModel
 import com.dapurku.app.uicontroller.viewmodel.provider.PenyediaViewModel
 import kotlinx.coroutines.delay
+import java.time.LocalDate
 
 // Layar 08 SRS: daftar belanja dengan pencarian, filter status,
 // tombol buat otomatis, dan kartu progres tiap daftar.
@@ -58,11 +59,21 @@ fun HalamanBelanja(
 ) {
     var query by remember { mutableStateOf("") }
     var status by remember { mutableStateOf<String?>(null) }
+    var dariTanggal by remember { mutableStateOf<LocalDate?>(null) }
+    var sampaiTanggal by remember { mutableStateOf<LocalDate?>(null) }
+    val rentangTanggalSalah = dariTanggal != null && sampaiTanggal != null &&
+        dariTanggal!!.isAfter(sampaiTanggal)
     val snackbarHostState = remember { SnackbarHostState() }
 
-    LaunchedEffect(query, status) {
+    LaunchedEffect(query, status, dariTanggal, sampaiTanggal) {
+        if (rentangTanggalSalah) return@LaunchedEffect
         delay(300)
-        viewModel.muatDaftar(q = query, status = status)
+        viewModel.muatDaftar(
+            q = query,
+            status = status,
+            from = dariTanggal?.toString(),
+            to = sampaiTanggal?.toString()
+        )
     }
     LaunchedEffect(viewModel.pesanSukses) {
         val pesan = viewModel.pesanSukses
@@ -84,7 +95,15 @@ fun HalamanBelanja(
             DapurkuTopBar(
                 judul = "Belanja",
                 actions = {
-                    IconButton(onClick = { viewModel.muatDaftar(query, status) }) {
+                    IconButton(
+                        onClick = {
+                            viewModel.muatDaftar(
+                                query, status,
+                                dariTanggal?.toString(),
+                                sampaiTanggal?.toString()
+                            )
+                        }
+                    ) {
                         Icon(Icons.Filled.Refresh, contentDescription = "Muat ulang")
                     }
                 }
@@ -138,6 +157,30 @@ fun HalamanBelanja(
                         label = { Text(label) }
                     )
                 }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                TanggalField(
+                    label = "Dari tanggal",
+                    tanggal = dariTanggal,
+                    onPilih = { dariTanggal = it },
+                    onKosongkan = { dariTanggal = null },
+                    modifier = Modifier.weight(1f)
+                )
+                TanggalField(
+                    label = "Sampai tanggal",
+                    tanggal = sampaiTanggal,
+                    onPilih = { sampaiTanggal = it },
+                    onKosongkan = { sampaiTanggal = null },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            if (rentangTanggalSalah) {
+                Text(
+                    text = "Tanggal Dari tidak boleh setelah tanggal Sampai",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
             }
             when {
                 viewModel.loading && viewModel.daftar.isEmpty() -> {
