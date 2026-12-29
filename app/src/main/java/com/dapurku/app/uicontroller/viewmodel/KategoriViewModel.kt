@@ -1,0 +1,122 @@
+package com.dapurku.app.uicontroller.viewmodel
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.dapurku.app.modeldata.KategoriDto
+import com.dapurku.app.modeldata.KategoriRequest
+import com.dapurku.app.repositori.RepositoryKategori
+import com.dapurku.app.repositori.ServerException
+import kotlinx.coroutines.launch
+import java.io.IOException
+
+class KategoriViewModel(private val repositoryKategori: RepositoryKategori) : ViewModel() {
+
+    var daftar: List<KategoriDto> by mutableStateOf(emptyList())
+        private set
+
+    var loading: Boolean by mutableStateOf(false)
+        private set
+
+    var menyimpan: Boolean by mutableStateOf(false)
+        private set
+
+    var pesanError: String? by mutableStateOf(null)
+        private set
+
+    var pesanSukses: String? by mutableStateOf(null)
+        private set
+
+    private var queryTerakhir: String = ""
+
+    fun muat(q: String = "") {
+        queryTerakhir = q
+        viewModelScope.launch {
+            loading = true
+            try {
+                daftar = repositoryKategori.daftarKategori(q)
+            } catch (e: ServerException) {
+                pesanError = e.message
+            } catch (e: IOException) {
+                pesanError = "Tidak dapat terhubung ke server. Periksa XAMPP dan jaringan emulator."
+            } catch (e: Exception) {
+                pesanError = e.message ?: "Gagal memuat kategori"
+            } finally {
+                loading = false
+            }
+        }
+    }
+
+    fun tambah(request: KategoriRequest, onSelesai: () -> Unit) {
+        if (menyimpan) return
+        menyimpan = true
+        pesanError = null
+        viewModelScope.launch {
+            try {
+                repositoryKategori.tambahKategori(request)
+                pesanSukses = "Kategori berhasil ditambahkan"
+                muat(queryTerakhir)
+                onSelesai()
+            } catch (e: ServerException) {
+                pesanError = e.message
+            } catch (e: IOException) {
+                pesanError = "Tidak dapat terhubung ke server. Periksa XAMPP dan jaringan emulator."
+            } catch (e: Exception) {
+                pesanError = e.message ?: "Kategori gagal disimpan"
+            } finally {
+                menyimpan = false
+            }
+        }
+    }
+
+    fun ubah(id: Int, request: KategoriRequest, onSelesai: () -> Unit) {
+        if (menyimpan) return
+        menyimpan = true
+        pesanError = null
+        viewModelScope.launch {
+            try {
+                repositoryKategori.ubahKategori(id, request)
+                pesanSukses = "Kategori berhasil diubah"
+                muat(queryTerakhir)
+                onSelesai()
+            } catch (e: ServerException) {
+                pesanError = e.message
+            } catch (e: IOException) {
+                pesanError = "Tidak dapat terhubung ke server. Periksa XAMPP dan jaringan emulator."
+            } catch (e: Exception) {
+                pesanError = e.message ?: "Kategori gagal diubah"
+            } finally {
+                menyimpan = false
+            }
+        }
+    }
+
+    fun hapus(id: Int, onSelesai: () -> Unit) {
+        if (menyimpan) return
+        menyimpan = true
+        pesanError = null
+        viewModelScope.launch {
+            try {
+                repositoryKategori.hapusKategori(id)
+                pesanSukses = "Kategori berhasil dihapus"
+                muat(queryTerakhir)
+                onSelesai()
+            } catch (e: ServerException) {
+                pesanError = e.message
+            } catch (e: IOException) {
+                pesanError = "Tidak dapat terhubung ke server. Periksa XAMPP dan jaringan emulator."
+            } catch (e: Exception) {
+                pesanError = e.message ?: "Kategori gagal dihapus"
+            } finally {
+                menyimpan = false
+            }
+        }
+    }
+
+    fun bersihkanPesan() {
+        pesanError = null
+        pesanSukses = null
+    }
+}
