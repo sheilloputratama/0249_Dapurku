@@ -1,4 +1,11 @@
 <?php
+// PHP 8.1+ membuat mysqli melempar exception secara default, sehingga
+// kegagalan koneksi menjadi fatal error HTML. Dimatikan di sini agar
+// cabang JSON 500 di bawah tercapai dan respons selalu JSON.
+ini_set('display_errors', '0');
+error_reporting(E_ALL);
+mysqli_report(MYSQLI_REPORT_OFF);
+
 // Koneksi basis data Dapurku (SRS D.12): mysqli ke MySQL/MariaDB XAMPP.
 // File praktikum lama disimpan sebagai koneks_tiumy.php (DB tiumy).
 $server   = "localhost";
