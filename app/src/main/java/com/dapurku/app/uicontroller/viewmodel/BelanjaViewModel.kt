@@ -56,18 +56,32 @@ class BelanjaViewModel(
 
     private var queryDaftarTerakhir: String = ""
     private var statusDaftarTerakhir: String? = null
+    private var dariTerakhir: String? = null
+    private var sampaiTerakhir: String? = null
     private var detailIdTerakhir: Int = -1
 
     private fun pesanJaringan(): String =
         "Tidak dapat terhubung ke server. Periksa XAMPP dan jaringan emulator."
 
-    fun muatDaftar(q: String = "", status: String? = null) {
+    fun muatDaftar(
+        q: String = "",
+        status: String? = null,
+        from: String? = null,
+        to: String? = null
+    ) {
         queryDaftarTerakhir = q
         statusDaftarTerakhir = status
+        dariTerakhir = from
+        sampaiTerakhir = to
         viewModelScope.launch {
             loading = true
             try {
-                daftar = repositoryBelanja.daftarBelanja(q = q, status = status)
+                daftar = repositoryBelanja.daftarBelanja(
+                    q = q,
+                    status = status,
+                    from = from,
+                    to = to
+                )
             } catch (e: ServerException) {
                 pesanError = e.message
             } catch (e: IOException) {
@@ -142,7 +156,7 @@ class BelanjaViewModel(
             try {
                 val baru = repositoryBelanja.tambahDaftar(request)
                 pesanSukses = "Daftar belanja berhasil dibuat"
-                muatDaftar(queryDaftarTerakhir, statusDaftarTerakhir)
+                muatDaftar(queryDaftarTerakhir, statusDaftarTerakhir, dariTerakhir, sampaiTerakhir)
                 onSelesai(baru)
             } catch (e: ServerException) {
                 pesanError = e.message
@@ -164,7 +178,7 @@ class BelanjaViewModel(
             try {
                 detail = repositoryBelanja.ubahDaftar(id, request)
                 pesanSukses = "Daftar belanja berhasil diubah"
-                muatDaftar(queryDaftarTerakhir, statusDaftarTerakhir)
+                muatDaftar(queryDaftarTerakhir, statusDaftarTerakhir, dariTerakhir, sampaiTerakhir)
                 onSelesai()
             } catch (e: ServerException) {
                 pesanError = e.message
@@ -186,7 +200,7 @@ class BelanjaViewModel(
             try {
                 detail = repositoryBelanja.ubahStatusDaftar(id, status)
                 pesanSukses = "Status daftar berhasil diubah"
-                muatDaftar(queryDaftarTerakhir, statusDaftarTerakhir)
+                muatDaftar(queryDaftarTerakhir, statusDaftarTerakhir, dariTerakhir, sampaiTerakhir)
                 onSelesai()
             } catch (e: ServerException) {
                 pesanError = e.message
@@ -208,7 +222,7 @@ class BelanjaViewModel(
             try {
                 repositoryBelanja.hapusDaftar(id)
                 pesanSukses = "Daftar belanja berhasil dihapus"
-                muatDaftar(queryDaftarTerakhir, statusDaftarTerakhir)
+                muatDaftar(queryDaftarTerakhir, statusDaftarTerakhir, dariTerakhir, sampaiTerakhir)
                 onSelesai()
             } catch (e: ServerException) {
                 pesanError = e.message
@@ -269,7 +283,7 @@ class BelanjaViewModel(
                 } else {
                     "Jumlah item daftar yang sudah ada berhasil diperbarui"
                 }
-                muatDaftar(queryDaftarTerakhir, statusDaftarTerakhir)
+                muatDaftar(queryDaftarTerakhir, statusDaftarTerakhir, dariTerakhir, sampaiTerakhir)
                 onSelesai(hasil)
             } catch (e: ServerException) {
                 pesanError = e.message

@@ -8,10 +8,10 @@ Dokumen kebutuhan lengkap ada di `DapurKU_SRS_0249.pdf` (SRS-DAPURKU-v1.0) — a
 
 - Autentikasi (register/login) dengan JWT Access Token + Refresh Token, satu peran Admin/Pemilik Dapur
 - CRUDS Kategori Bahan (warna, ikon, urutan, atribut dinamis)
-- CRUDS Bahan & Stok (filter status/kategori, pencarian, penyesuaian stok cepat)
-- Daftar Belanja manual dan **otomatis** dari bahan Menipis/Habis (pratinjau dulu, anti-duplikat)
+- CRUDS Bahan & Stok (filter status/kategori, pencarian, urutan nama/jumlah, penyesuaian stok cepat)
+- Daftar Belanja manual dan **otomatis** dari bahan Menipis/Habis (pratinjau dulu, anti-duplikat, filter rentang tanggal rencana)
 - Item Belanja (checklist, harga estimasi, subtotal, penawaran penyesuaian stok)
-- Riwayat Belanja (ringkasan pengeluaran bulanan, bukti transaksi)
+- Riwayat Belanja (ringkasan pengeluaran bulanan, filter rentang tanggal dan nominal, bukti transaksi)
 - Dashboard Beranda (total bahan, daftar aktif, pengeluaran bulan ini, bahan yang perlu perhatian)
 
 ## Struktur Repository

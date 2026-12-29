@@ -43,22 +43,30 @@ class BahanViewModel(
     private var queryTerakhir: String = ""
     private var statusTerakhir: String? = null
     private var kategoriTerakhir: Int? = null
+    private var sortTerakhir: String = "nama"
+    private var orderTerakhir: String = "asc"
 
     fun muat(
         q: String = "",
         status: String? = null,
-        kategoriId: Int? = null
+        kategoriId: Int? = null,
+        sort: String = "nama",
+        order: String = "asc"
     ) {
         queryTerakhir = q
         statusTerakhir = status
         kategoriTerakhir = kategoriId
+        sortTerakhir = sort
+        orderTerakhir = order
         viewModelScope.launch {
             loading = true
             try {
                 daftar = repositoryBahan.daftarBahan(
                     q = q,
                     kategoriId = kategoriId,
-                    status = status
+                    status = status,
+                    sort = sort,
+                    order = order
                 )
             } catch (e: ServerException) {
                 pesanError = e.message
@@ -102,7 +110,7 @@ class BahanViewModel(
             try {
                 repositoryBahan.tambahBahan(request)
                 pesanSukses = "Bahan berhasil ditambahkan"
-                muat(queryTerakhir, statusTerakhir, kategoriTerakhir)
+                muat(queryTerakhir, statusTerakhir, kategoriTerakhir, sortTerakhir, orderTerakhir)
                 onSelesai()
             } catch (e: ServerException) {
                 pesanError = e.message
@@ -124,7 +132,7 @@ class BahanViewModel(
             try {
                 detail = repositoryBahan.ubahBahan(id, request)
                 pesanSukses = "Bahan berhasil diubah"
-                muat(queryTerakhir, statusTerakhir, kategoriTerakhir)
+                muat(queryTerakhir, statusTerakhir, kategoriTerakhir, sortTerakhir, orderTerakhir)
                 onSelesai()
             } catch (e: ServerException) {
                 pesanError = e.message
@@ -147,7 +155,7 @@ class BahanViewModel(
                 val terbaru = repositoryBahan.sesuaikanStok(id, delta)
                 detail = terbaru
                 pesanSukses = "Stok berhasil disesuaikan"
-                muat(queryTerakhir, statusTerakhir, kategoriTerakhir)
+                muat(queryTerakhir, statusTerakhir, kategoriTerakhir, sortTerakhir, orderTerakhir)
                 onSelesai(terbaru)
             } catch (e: ServerException) {
                 pesanError = e.message
@@ -169,7 +177,7 @@ class BahanViewModel(
             try {
                 repositoryBahan.hapusBahan(id)
                 pesanSukses = "Bahan berhasil dihapus"
-                muat(queryTerakhir, statusTerakhir, kategoriTerakhir)
+                muat(queryTerakhir, statusTerakhir, kategoriTerakhir, sortTerakhir, orderTerakhir)
                 onSelesai()
             } catch (e: ServerException) {
                 pesanError = e.message

@@ -38,16 +38,30 @@ class RiwayatViewModel(private val repositoryRiwayat: RepositoryRiwayat) : ViewM
         private set
 
     private var queryTerakhir: String = ""
+    private var totalMinTerakhir: Double? = null
+    private var totalMaxTerakhir: Double? = null
+    private var dariTerakhir: String? = null
+    private var sampaiTerakhir: String? = null
 
     private fun pesanJaringan(): String =
         "Tidak dapat terhubung ke server. Periksa XAMPP dan jaringan emulator."
 
-    fun muat(q: String = "", totalMin: Double? = null, totalMax: Double? = null) {
+    fun muat(
+        q: String = "",
+        totalMin: Double? = null,
+        totalMax: Double? = null,
+        from: String? = null,
+        to: String? = null
+    ) {
         queryTerakhir = q
+        totalMinTerakhir = totalMin
+        totalMaxTerakhir = totalMax
+        dariTerakhir = from
+        sampaiTerakhir = to
         viewModelScope.launch {
             loading = true
             try {
-                daftar = repositoryRiwayat.daftarRiwayat(q, totalMin, totalMax)
+                daftar = repositoryRiwayat.daftarRiwayat(q, totalMin, totalMax, from, to)
                 ringkasan = repositoryRiwayat.ringkasan()
             } catch (e: ServerException) {
                 pesanError = e.message
@@ -86,7 +100,7 @@ class RiwayatViewModel(private val repositoryRiwayat: RepositoryRiwayat) : ViewM
             try {
                 val baru = repositoryRiwayat.tambahRiwayat(request)
                 pesanSukses = "Riwayat belanja berhasil disimpan"
-                muat(queryTerakhir)
+                muat(queryTerakhir, totalMinTerakhir, totalMaxTerakhir, dariTerakhir, sampaiTerakhir)
                 onSelesai(baru)
             } catch (e: ServerException) {
                 pesanError = e.message
@@ -108,7 +122,7 @@ class RiwayatViewModel(private val repositoryRiwayat: RepositoryRiwayat) : ViewM
             try {
                 detail = repositoryRiwayat.ubahRiwayat(id, request)
                 pesanSukses = "Riwayat berhasil diubah"
-                muat(queryTerakhir)
+                muat(queryTerakhir, totalMinTerakhir, totalMaxTerakhir, dariTerakhir, sampaiTerakhir)
                 onSelesai()
             } catch (e: ServerException) {
                 pesanError = e.message
@@ -130,7 +144,7 @@ class RiwayatViewModel(private val repositoryRiwayat: RepositoryRiwayat) : ViewM
             try {
                 detail = repositoryRiwayat.uploadBukti(id, file)
                 pesanSukses = "Bukti transaksi berhasil diunggah"
-                muat(queryTerakhir)
+                muat(queryTerakhir, totalMinTerakhir, totalMaxTerakhir, dariTerakhir, sampaiTerakhir)
                 onSelesai()
             } catch (e: ServerException) {
                 pesanError = e.message
@@ -152,7 +166,7 @@ class RiwayatViewModel(private val repositoryRiwayat: RepositoryRiwayat) : ViewM
             try {
                 repositoryRiwayat.hapusRiwayat(id)
                 pesanSukses = "Riwayat berhasil dihapus"
-                muat(queryTerakhir)
+                muat(queryTerakhir, totalMinTerakhir, totalMaxTerakhir, dariTerakhir, sampaiTerakhir)
                 onSelesai()
             } catch (e: ServerException) {
                 pesanError = e.message
