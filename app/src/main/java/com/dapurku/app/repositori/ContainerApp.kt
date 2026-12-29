@@ -5,6 +5,7 @@ import android.content.Context
 import com.dapurku.app.BuildConfig
 import com.dapurku.app.apiservice.AuthInterceptor
 import com.dapurku.app.apiservice.RefreshApiDapurku
+import com.dapurku.app.apiservice.RetryInterceptor
 import com.dapurku.app.apiservice.ServiceApiDapurku
 import com.dapurku.app.apiservice.TokenAuthenticator
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
@@ -13,6 +14,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
+import java.util.concurrent.TimeUnit
 
 interface ContainerApp {
     val sesiManager: SesiManager
@@ -48,14 +50,28 @@ class DefaultContainerApp(context: Context) : ContainerApp {
     private val refreshApi: RefreshApiDapurku by lazy {
         Retrofit.Builder()
             .baseUrl(BuildConfig.BASE_URL)
-            .client(OkHttpClient.Builder().addInterceptor(loggingInterceptor).build())
+            .client(
+                OkHttpClient.Builder()
+                    .connectTimeout(30, TimeUnit.SECONDS)
+                    .readTimeout(30, TimeUnit.SECONDS)
+                    .writeTimeout(30, TimeUnit.SECONDS)
+                    .addInterceptor(loggingInterceptor)
+                    .build()
+            )
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()
             .create(RefreshApiDapurku::class.java)
     }
 
+    // SRS 4.4: timeout koneksi 30 detik dan retry maksimal dua kali untuk
+    // kegagalan sementara pada permintaan GET.
     private val okHttpClient = OkHttpClient.Builder()
+        .connectTimeout(30, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .writeTimeout(30, TimeUnit.SECONDS)
+        .retryOnConnectionFailure(false)
         .addInterceptor(loggingInterceptor)
+        .addInterceptor(RetryInterceptor(maksRetry = 2))
         .addInterceptor(AuthInterceptor(sesiManager))
         .authenticator(TokenAuthenticator(sesiManager, refreshApi))
         .build()
@@ -103,5 +119,7 @@ class AplikasiDapurku : Application() {
     override fun onCreate() {
         super.onCreate()
         this.container = DefaultContainerApp(this)
+        // Pantau koneksi perangkat untuk perilaku luring SRS 4.4.
+        PemantauKoneksi.mulai(this)
     }
 }
